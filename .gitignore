@@ -14,3 +14,4 @@ backend/app/frontend/
 
 # Python virtual environments
 .venv/
+.env
