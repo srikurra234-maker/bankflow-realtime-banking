@@ -58,6 +58,12 @@ jobs:
       - name: Install frontend dependencies
         run: bun ci
       - name: Run prek - pre-commit
+        env:
+          SECRET_KEY: ci-only-placeholder-not-for-production
+          PROJECT_NAME: BankFlow AI
+          DATABASE_URL: postgresql+psycopg://postgres:ci-test@localhost:5432/app
+          FIRST_SUPERUSER: admin@example.com
+          FIRST_SUPERUSER_PASSWORD: ci-test-password
         run: uv run prek run --from-ref origin/${GITHUB_BASE_REF} --to-ref HEAD --show-diff-on-failure
 
   # https://github.com/marketplace/actions/alls-green#why
