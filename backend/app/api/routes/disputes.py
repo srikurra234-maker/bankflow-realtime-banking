@@ -3,13 +3,16 @@ from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep
 from app.models import (
-    Transaction,
-    TransactionStatus,
     Dispute,
     DisputeCreate,
     DisputePublic,
+    Transaction,
+    TransactionStatus,
 )
+
 router = APIRouter(prefix="/disputes", tags=["disputes"])
+
+
 @router.post("/", response_model=DisputePublic, status_code=201)
 def create_dispute(
     *,
@@ -17,9 +20,7 @@ def create_dispute(
     current_user: CurrentUser,
     dispute_in: DisputeCreate,
 ):
-    transaction = session.get(
-        Transaction, dispute_in.transaction_id
-    )
+    transaction = session.get(Transaction, dispute_in.transaction_id)
 
     if not transaction:
         raise HTTPException(
@@ -37,7 +38,7 @@ def create_dispute(
             status_code=400,
             detail="Only completed transactions can be disputed",
         )
-    
+
     if dispute_in.disputed_amount > transaction.amount:
         raise HTTPException(
             status_code=400,
@@ -50,9 +51,7 @@ def create_dispute(
         )
 
     existing_dispute = session.exec(
-        select(Dispute).where(
-            Dispute.transaction_id == dispute_in.transaction_id
-        )
+        select(Dispute).where(Dispute.transaction_id == dispute_in.transaction_id)
     ).first()
 
     if existing_dispute:

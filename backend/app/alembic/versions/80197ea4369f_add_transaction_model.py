@@ -4,10 +4,9 @@ Revision ID: 80197ea4369f
 Revises: a599729ba4ef
 """
 
-from alembic import op
 import sqlalchemy as sa
-import sqlmodel
-
+import sqlmodel.sql.sqltypes
+from alembic import op
 
 revision = "80197ea4369f"
 down_revision = "a599729ba4ef"
