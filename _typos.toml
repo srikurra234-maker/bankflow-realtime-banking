@@ -1,5 +1,8 @@
 [default]
 extend-ignore-identifiers-re = ["a599729ba4ef"]
 
+[default.extend-words]
+alls = "alls"
+
 [files]
 extend-exclude = ["backend/app/alembic/versions/a599729ba4ef_add_dispute_model.py"]
