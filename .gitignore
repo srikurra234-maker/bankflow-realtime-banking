@@ -15,3 +15,5 @@ backend/app/frontend/
 # Python virtual environments
 .venv/
 .env
+# Allow CI test configuration
+!.env.ci
