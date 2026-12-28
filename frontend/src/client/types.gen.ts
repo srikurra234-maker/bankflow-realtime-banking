@@ -35,6 +35,72 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * DisputeCreate
+ */
+export type DisputeCreate = {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Disputed Amount
+     */
+    disputed_amount: number | string;
+    /**
+     * Currency
+     */
+    currency?: string;
+};
+
+/**
+ * DisputePublic
+ */
+export type DisputePublic = {
+    /**
+     * Transaction Id
+     */
+    transaction_id: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Disputed Amount
+     */
+    disputed_amount: string;
+    /**
+     * Currency
+     */
+    currency?: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    status: DisputeStatus;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * DisputeStatus
+ */
+export type DisputeStatus = 'submitted' | 'under_investigation' | 'pending_review' | 'resolved' | 'rejected';
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -920,6 +986,31 @@ export type itemsUpdateItemResponses = {
 };
 
 export type itemsUpdateItemResponse = itemsUpdateItemResponses[keyof itemsUpdateItemResponses];
+
+export type disputesCreateDisputeData = {
+    body: DisputeCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/disputes/';
+};
+
+export type disputesCreateDisputeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type disputesCreateDisputeError = disputesCreateDisputeErrors[keyof disputesCreateDisputeErrors];
+
+export type disputesCreateDisputeResponses = {
+    /**
+     * Successful Response
+     */
+    201: DisputePublic;
+};
+
+export type disputesCreateDisputeResponse = disputesCreateDisputeResponses[keyof disputesCreateDisputeResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

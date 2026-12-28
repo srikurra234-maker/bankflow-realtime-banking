@@ -1,5 +1,7 @@
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
+from enum import StrEnum
 
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
@@ -124,3 +126,71 @@ class TokenPayload(SQLModel):
 class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=128)
+
+
+class DisputeStatus(StrEnum):
+    SUBMITTED = "submitted"
+    UNDER_INVESTIGATION = "under_investigation"
+    PENDING_REVIEW = "pending_review"
+    RESOLVED = "resolved"
+    REJECTED = "rejected"
+
+
+class DisputeBase(SQLModel):
+    transaction_id: uuid.UUID
+    description: str = Field(min_length=10, max_length=5000)
+    disputed_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    currency: str = Field(default="USD", min_length=3, max_length=3)
+
+
+class DisputeCreate(DisputeBase):
+    pass
+
+
+class Dispute(DisputeBase, table=True):
+    transaction_id: uuid.UUID = Field(
+        foreign_key="transaction.id",
+        nullable=False,
+        index=True,
+    )
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    customer_id: uuid.UUID = Field(foreign_key="user.id", nullable=False, index=True)
+    status: DisputeStatus = Field(default=DisputeStatus.SUBMITTED, index=True)
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+    updated_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class DisputePublic(DisputeBase):
+    id: uuid.UUID
+    customer_id: uuid.UUID
+    status: DisputeStatus
+    created_at: datetime
+    updated_at: datetime
+
+
+class DisputesPublic(SQLModel):
+    data: list[DisputePublic]
+    count: int
+
+
+class TransactionType(StrEnum):
+    DEBIT = "debit"
+    CREDIT = "credit"
+
+
+class TransactionStatus(StrEnum):
+    PENDING = "pending"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    REVERSED = "reversed"
+
+
+class Transaction(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    customer_id: uuid.UUID = Field(foreign_key="user.id", nullable=False, index=True)
+    merchant_name: str = Field(max_length=255)
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    currency: str = Field(default="USD", min_length=3, max_length=3)
+    transaction_type: TransactionType
+    status: TransactionStatus = Field(default=TransactionStatus.PENDING, index=True)
+    created_at: datetime = Field(default_factory=get_datetime_utc)
