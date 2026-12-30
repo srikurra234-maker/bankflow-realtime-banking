@@ -1,3 +1,6 @@
+import uuid
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException
 from sqlmodel import select
 
@@ -8,6 +11,10 @@ from app.models import (
     DisputePublic,
     Transaction,
     TransactionStatus,
+)
+from app.services.dispute_ai import (
+    DisputeClassification,
+    classify_dispute,
 )
 
 router = APIRouter(prefix="/disputes", tags=["disputes"])
@@ -69,3 +76,43 @@ def create_dispute(
     session.refresh(dispute)
 
     return dispute
+
+
+@router.post(
+    "/{dispute_id}/classify",
+    response_model=DisputeClassification,
+)
+def classify_existing_dispute(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    dispute_id: uuid.UUID,
+) -> DisputeClassification:
+
+    dispute = session.get(Dispute, dispute_id)
+
+    if not dispute:
+        raise HTTPException(
+            status_code=404,
+            detail="Dispute not found",
+        )
+
+    if dispute.customer_id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not enough permissions",
+        )
+
+    classification = classify_dispute(dispute.description)
+
+    dispute.ai_category = classification.category
+    dispute.ai_priority = classification.priority
+    dispute.ai_reasoning = classification.reasoning
+    dispute.ai_classified_at = datetime.now(UTC)
+    dispute.updated_at = datetime.now(UTC)
+
+    session.add(dispute)
+    session.commit()
+    session.refresh(dispute)
+
+    return classification

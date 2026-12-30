@@ -159,6 +159,11 @@ class Dispute(DisputeBase, table=True):
     created_at: datetime = Field(default_factory=get_datetime_utc)
     updated_at: datetime = Field(default_factory=get_datetime_utc)
 
+    ai_category: str | None = Field(default=None, max_length=50)
+    ai_priority: str | None = Field(default=None, max_length=20)
+    ai_reasoning: str | None = Field(default=None, max_length=1000)
+    ai_classified_at: datetime | None = Field(default=None)
+
 
 class DisputePublic(DisputeBase):
     id: uuid.UUID
@@ -166,6 +171,11 @@ class DisputePublic(DisputeBase):
     status: DisputeStatus
     created_at: datetime
     updated_at: datetime
+
+    ai_category: str | None = None
+    ai_priority: str | None = None
+    ai_reasoning: str | None = None
+    ai_classified_at: datetime | None = None
 
 
 class DisputesPublic(SQLModel):
