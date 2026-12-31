@@ -1,16 +1,19 @@
 import uuid
 from decimal import Decimal
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.models import (
+    Dispute,
     Transaction,
     TransactionStatus,
     TransactionType,
     User,
 )
+from app.services.dispute_ai import DisputeClassification
 
 
 def create_test_transaction(
@@ -192,3 +195,53 @@ def test_create_duplicate_dispute(
         second_response.json()["detail"]
         == "A dispute already exists for this transaction"
     )
+
+
+def test_classify_dispute_success(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    db: Session,
+) -> None:
+    customer = get_test_customer(db)
+    transaction = create_test_transaction(db, customer.id)
+
+    create_response = client.post(
+        f"{settings.API_V1_STR}/disputes/",
+        headers=normal_user_token_headers,
+        json=dispute_payload(transaction.id),
+    )
+
+    assert create_response.status_code == 201
+
+    dispute_id = create_response.json()["id"]
+
+    classification = DisputeClassification(
+        category="unauthorized_transaction",
+        priority="high",
+        reasoning="Customer does not recognize the transaction.",
+    )
+
+    with patch(
+        "app.api.routes.disputes.classify_dispute",
+        return_value=classification,
+    ) as mock_classifier:
+        response = client.post(
+            f"{settings.API_V1_STR}/disputes/{dispute_id}/classify",
+            headers=normal_user_token_headers,
+        )
+
+        mock_classifier.assert_called_once_with("I do not recognize this transaction")
+
+    assert response.status_code == 200
+    assert response.json() == classification.model_dump()
+
+    dispute = db.get(Dispute, uuid.UUID(dispute_id))
+
+    assert dispute is not None
+
+    db.refresh(dispute)
+
+    assert dispute.ai_category == classification.category
+    assert dispute.ai_priority == classification.priority
+    assert dispute.ai_reasoning == classification.reasoning
+    assert dispute.ai_classified_at is not None
