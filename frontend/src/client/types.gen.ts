@@ -35,6 +35,24 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * DisputeClassification
+ */
+export type DisputeClassification = {
+    /**
+     * Category
+     */
+    category: 'duplicate_charge' | 'unauthorized_transaction' | 'incorrect_amount' | 'refund_not_received' | 'service_not_received' | 'other';
+    /**
+     * Priority
+     */
+    priority: 'low' | 'medium' | 'high';
+    /**
+     * Reasoning
+     */
+    reasoning: string;
+};
+
+/**
  * DisputeCreate
  */
 export type DisputeCreate = {
@@ -93,6 +111,22 @@ export type DisputePublic = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Ai Category
+     */
+    ai_category?: string | null;
+    /**
+     * Ai Priority
+     */
+    ai_priority?: string | null;
+    /**
+     * Ai Reasoning
+     */
+    ai_reasoning?: string | null;
+    /**
+     * Ai Classified At
+     */
+    ai_classified_at?: string | null;
 };
 
 /**
@@ -1011,6 +1045,36 @@ export type disputesCreateDisputeResponses = {
 };
 
 export type disputesCreateDisputeResponse = disputesCreateDisputeResponses[keyof disputesCreateDisputeResponses];
+
+export type disputesClassifyExistingDisputeData = {
+    body?: never;
+    path: {
+        /**
+         * Dispute Id
+         */
+        dispute_id: string;
+    };
+    query?: never;
+    url: '/api/v1/disputes/{dispute_id}/classify';
+};
+
+export type disputesClassifyExistingDisputeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type disputesClassifyExistingDisputeError = disputesClassifyExistingDisputeErrors[keyof disputesClassifyExistingDisputeErrors];
+
+export type disputesClassifyExistingDisputeResponses = {
+    /**
+     * Successful Response
+     */
+    200: DisputeClassification;
+};
+
+export type disputesClassifyExistingDisputeResponse = disputesClassifyExistingDisputeResponses[keyof disputesClassifyExistingDisputeResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
