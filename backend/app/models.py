@@ -3,7 +3,9 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
+from pgvector.sqlalchemy import Vector
 from pydantic import EmailStr
+from sqlalchemy import Column, Text, UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -203,4 +205,29 @@ class Transaction(SQLModel, table=True):
     currency: str = Field(default="USD", min_length=3, max_length=3)
     transaction_type: TransactionType
     status: TransactionStatus = Field(default=TransactionStatus.PENDING, index=True)
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class PolicyDocument(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    title: str = Field(max_length=255)
+    source: str = Field(max_length=500)
+    version: str = Field(max_length=50)
+    content: str = Field(sa_column=Column(Text, nullable=False))
+    created_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+class PolicyChunk(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("document_id", "chunk_index"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    document_id: uuid.UUID = Field(
+        foreign_key="policydocument.id",
+        nullable=False,
+        index=True,
+        ondelete="CASCADE",
+    )
+    chunk_index: int = Field(ge=0)
+    content: str = Field(sa_column=Column(Text, nullable=False))
+    embedding: list[float] = Field(sa_column=Column(Vector(1536), nullable=False))
     created_at: datetime = Field(default_factory=get_datetime_utc)

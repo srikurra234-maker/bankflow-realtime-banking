@@ -21,13 +21,13 @@ def db() -> Generator[Session]:
         init_db(session)
         yield session
         statement = delete(Dispute)
-        session.execute(statement)
+        session.exec(statement)
         statement = delete(Transaction)
-        session.execute(statement)
+        session.exec(statement)
         statement = delete(Item)
-        session.execute(statement)
+        session.exec(statement)
         statement = delete(User)
-        session.execute(statement)
+        session.exec(statement)
         session.commit()
 
 

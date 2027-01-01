@@ -1,10 +1,14 @@
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import select
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import (
+    CurrentUser,
+    SessionDep,
+    get_current_active_superuser,
+)
 from app.models import (
     Dispute,
     DisputeCreate,
@@ -16,6 +20,10 @@ from app.services.dispute_ai import (
     DisputeClassification,
     classify_dispute,
 )
+from app.services.rag_investigation import (
+    RAGInvestigationError,
+    investigate_dispute,
+)
 
 router = APIRouter(prefix="/disputes", tags=["disputes"])
 
@@ -26,7 +34,7 @@ def create_dispute(
     session: SessionDep,
     current_user: CurrentUser,
     dispute_in: DisputeCreate,
-):
+) -> Dispute:
     transaction = session.get(Transaction, dispute_in.transaction_id)
 
     if not transaction:
@@ -116,3 +124,34 @@ def classify_existing_dispute(
     session.refresh(dispute)
 
     return classification
+
+
+@router.post(
+    "/{dispute_id}/investigate",
+    dependencies=[Depends(get_current_active_superuser)],
+)
+def investigate_existing_dispute(
+    *,
+    session: SessionDep,
+    dispute_id: uuid.UUID,
+) -> dict[str, object]:
+    dispute = session.get(Dispute, dispute_id)
+
+    if not dispute:
+        raise HTTPException(
+            status_code=404,
+            detail="Dispute not found",
+        )
+
+    try:
+        return investigate_dispute(
+            session=session,
+            description=dispute.description,
+            top_k=3,
+        )
+
+    except RAGInvestigationError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="AI investigation is currently unavailable",
+        ) from exc
