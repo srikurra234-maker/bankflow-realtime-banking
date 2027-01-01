@@ -4,17 +4,18 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
+from app.core.config import settings
 from app.services import dispute_ai
 
 
 @pytest.fixture
 def configured_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(dispute_ai.settings, "OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", "test-key")
 
 
 def mock_api_response(
     monkeypatch: pytest.MonkeyPatch,
-    payload: dict,
+    payload: dict[str, object],
     status_code: int = 200,
 ) -> Mock:
     response = httpx.Response(
@@ -24,12 +25,12 @@ def mock_api_response(
     )
 
     mock_post = Mock(return_value=response)
-    monkeypatch.setattr(dispute_ai.httpx, "post", mock_post)
+    monkeypatch.setattr(httpx, "post", mock_post)
 
     return mock_post
 
 
-def classification_response(classification: dict) -> dict:
+def classification_response(classification: dict[str, object]) -> dict[str, object]:
     return {
         "status": "completed",
         "output": [
@@ -49,7 +50,7 @@ def classification_response(classification: dict) -> dict:
 def test_classify_dispute_missing_api_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(dispute_ai.settings, "OPENAI_API_KEY", "")
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", "")
 
     with pytest.raises(
         dispute_ai.DisputeAIError,
@@ -100,7 +101,7 @@ def test_classify_dispute_timeout(
 ) -> None:
     mock_post = Mock(side_effect=httpx.ReadTimeout("Request timed out"))
 
-    monkeypatch.setattr(dispute_ai.httpx, "post", mock_post)
+    monkeypatch.setattr(httpx, "post", mock_post)
 
     with pytest.raises(
         dispute_ai.DisputeAIError,
@@ -132,7 +133,7 @@ def test_classify_dispute_connection_error(
 ) -> None:
     mock_post = Mock(side_effect=httpx.ConnectError("Connection failed"))
 
-    monkeypatch.setattr(dispute_ai.httpx, "post", mock_post)
+    monkeypatch.setattr(httpx, "post", mock_post)
 
     with pytest.raises(
         dispute_ai.DisputeAIError,
