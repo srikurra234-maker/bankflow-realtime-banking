@@ -1076,6 +1076,40 @@ export type disputesClassifyExistingDisputeResponses = {
 
 export type disputesClassifyExistingDisputeResponse = disputesClassifyExistingDisputeResponses[keyof disputesClassifyExistingDisputeResponses];
 
+export type disputesInvestigateExistingDisputeData = {
+    body?: never;
+    path: {
+        /**
+         * Dispute Id
+         */
+        dispute_id: string;
+    };
+    query?: never;
+    url: '/api/v1/disputes/{dispute_id}/investigate';
+};
+
+export type disputesInvestigateExistingDisputeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type disputesInvestigateExistingDisputeError = disputesInvestigateExistingDisputeErrors[keyof disputesInvestigateExistingDisputeErrors];
+
+export type disputesInvestigateExistingDisputeResponses = {
+    /**
+     * Response Disputes-Investigate Existing Dispute
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type disputesInvestigateExistingDisputeResponse = disputesInvestigateExistingDisputeResponses[keyof disputesInvestigateExistingDisputeResponses];
+
 export type privateCreateUserData = {
     body: PrivateUserCreate;
     path?: never;
